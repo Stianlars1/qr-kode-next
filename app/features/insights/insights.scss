@@ -1,0 +1,17 @@
+.insights {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 24px;
+  font-size: 0.8125rem;
+  color: hsl(var(--muted-foreground));
+  animation: rm-fade 250ms var(--ease-out-quart) both;
+
+  strong {
+    font-weight: 500;
+    color: hsl(var(--foreground));
+    font-variant-numeric: tabular-nums;
+  }
+}
