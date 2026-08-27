@@ -33,12 +33,21 @@ export const mainPageMeta: Metadata = {
     title: "Lag QR-koder gratis - norsk QR-kodegenerator",
     description:
       "Skriv inn tekst eller lenke og se QR-koden med en gang. Last ned som PNG eller SVG - helt gratis, uten registrering.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "qr-kode.app - gratis norsk QR-kodegenerator",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Lag QR-koder gratis - norsk QR-kodegenerator",
     description:
       "Skriv inn tekst eller lenke og se QR-koden med en gang. Last ned som PNG eller SVG - helt gratis, uten registrering.",
+    images: ["/og.png"],
   },
   robots: {
     index: true,
