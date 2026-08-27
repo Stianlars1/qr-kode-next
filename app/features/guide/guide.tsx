@@ -4,7 +4,15 @@ import "./guide.scss";
 export const FAQ_ITEMS = [
   {
     q: "Hvordan lager jeg en QR-kode?",
-    a: "Skriv inn lenken eller teksten du vil dele, juster tilvalgene om du vil, og last ned QR-koden som PNG eller SVG. Det tar under ett minutt og krever ingen registrering.",
+    a: "Velg hva koden skal inneholde, fyll inn feltene, og last ned QR-koden som PNG eller SVG. Forhåndsvisningen oppdateres mens du skriver. Det tar under ett minutt og krever ingen registrering.",
+  },
+  {
+    q: "Hvilke innholdstyper støttes?",
+    a: "Sju typer: nettside, fritekst, Wi-Fi (nettverksnavn, kryptering og passord), kontaktkort (vCard), e-post, SMS og telefonnummer. Velg type øverst i generatoren, så får du egne felt for hver av dem.",
+  },
+  {
+    q: "Kan jeg endre farge og form på QR-koden?",
+    a: "Ja. Du kan velge modulform (firkantet, avrundet eller prikker), hjørnestil på de tre store posisjonsmerkene, og fritt velge forgrunnsfarge. Bakgrunnen er alltid hvit, og en kontrastvakt blokkerer nedlasting hvis fargen har for lav kontrast til å kunne skannes.",
   },
   {
     q: "Er QR-kodegeneratoren gratis?",
@@ -76,8 +84,8 @@ export const Guide = () => {
         <section className="guide__block" aria-labelledby="guide-steg">
           <h2 id="guide-steg">Slik lager du en QR-kode - steg for steg</h2>
           <ol className="guide__steps">
-            <li>Skriv inn lenken eller teksten - forhåndsvisningen oppdateres mens du skriver.</li>
-            <li>Juster størrelse, feilkorrigering og marg om du trenger det.</li>
+            <li>Velg innholdstype og fyll inn feltene - forhåndsvisningen oppdateres mens du skriver.</li>
+            <li>Tilpass form og farge om du vil, og juster størrelse, feilkorrigering og marg.</li>
             <li>Last ned som PNG eller SVG, eller kopier koden rett inn i dokumentet ditt.</li>
           </ol>
         </section>

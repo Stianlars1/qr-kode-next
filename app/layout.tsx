@@ -23,9 +23,9 @@ const webApplicationJsonLd = {
   isAccessibleForFree: true,
   offers: { "@type": "Offer", price: "0", priceCurrency: "NOK" },
   description:
-    "Gratis QR-kodegenerator på norsk. Lag QR-koder med live forhåndsvisning, valgfri logo, og last dem ned som PNG eller SVG - uten registrering.",
+    "Gratis QR-kodegenerator på norsk. Lag QR-koder for nettside, Wi-Fi, kontaktkort og mer, tilpass form og farge, og last dem ned som PNG eller SVG - uten registrering.",
   featureList:
-    "Live forhåndsvisning, feilkorrigeringsnivå L/M/Q/H, quiet zone, PNG i 1x/3x/6x oppløsning, SVG-nedlasting, kopier til utklippstavle, logo i midten",
+    "Sju innholdstyper (nettside, fritekst, Wi-Fi, kontaktkort/vCard, e-post, SMS, telefon), live forhåndsvisning, modulform og hjørnestil, valgfri forgrunnsfarge med kontrastvakt, feilkorrigeringsnivå L/M/Q/H, quiet zone, PNG i 1x/3x/6x oppløsning, SVG-nedlasting, kopier til utklippstavle, logo i midten",
   author: {
     "@type": "Person",
     name: "Stian Larsen",
