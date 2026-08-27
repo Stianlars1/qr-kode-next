@@ -1,8 +1,20 @@
 "use client";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRef } from "react";
 import { FiCheck, FiCopy, FiX } from "react-icons/fi";
 import { registerDownload } from "../insights/insightsApi";
+import {
+  EMPTY_FIELDS,
+  QR_TYPES,
+  QrFields,
+  QrType,
+  WifiEncryption,
+  buildPayload,
+  filenameBase,
+  hasContent,
+  validate,
+} from "./qrPayloads";
 import {
   ErrorLevel,
   MAX_BYTES,
@@ -27,9 +39,28 @@ const LEVELS: { id: ErrorLevel; label: string }[] = [
 
 const PNG_SCALES = [1, 3, 6] as const;
 
+const WIFI_ENCRYPTIONS: { id: WifiEncryption; label: string }[] = [
+  { id: "WPA", label: "WPA/WPA2" },
+  { id: "WEP", label: "WEP" },
+  { id: "nopass", label: "Ingen (åpent nettverk)" },
+];
+
+/* Tilgjengelig navn på forhåndsvisningen per type - aldri selve payloaden,
+   siden Wi-Fi-payload inneholder passord. */
+const PREVIEW_LABELS: Record<QrType, string> = {
+  url: "QR-kode som åpner nettadressen",
+  text: "QR-kode med fritekst",
+  wifi: "QR-kode med Wi-Fi-innstillinger",
+  vcard: "QR-kode med kontaktkort",
+  email: "QR-kode som starter en e-post",
+  sms: "QR-kode som starter en SMS",
+  tel: "QR-kode som ringer nummeret",
+};
+
 export const Generator = () => {
-  const [rawValue, setRawValue] = useState("");
-  const [debouncedValue, setDebouncedValue] = useState("");
+  const [qrType, setQrType] = useState<QrType>("url");
+  const [fields, setFields] = useState<QrFields>(EMPTY_FIELDS);
+  const [debouncedPayload, setDebouncedPayload] = useState("");
   const [size, setSize] = useState<number>(512);
   const [level, setLevel] = useState<ErrorLevel>("M");
   const [quietZone, setQuietZone] = useState(true);
@@ -41,23 +72,34 @@ export const Generator = () => {
   const previewRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const setField = <K extends keyof QrFields>(key: K, value: QrFields[K]) =>
+    setFields((f) => ({ ...f, [key]: value }));
+
+  const payload = useMemo(() => buildPayload(qrType, fields), [qrType, fields]);
+  const hasTyped = hasContent(qrType, fields);
+  const validationError = hasTyped ? validate(qrType, fields) : null;
+
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedValue(rawValue), DEBOUNCE_MS);
+    const t = setTimeout(() => setDebouncedPayload(payload), DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [rawValue]);
+  }, [payload]);
 
   /* Logo krever mer feilkorrigering: L og M løftes til Q når logo er lagt til. */
   const effectiveLevel: ErrorLevel =
     logo && (level === "L" || level === "M") ? "Q" : level;
 
-  const bytes = useMemo(() => byteLength(debouncedValue), [debouncedValue]);
+  const bytes = useMemo(() => byteLength(debouncedPayload), [debouncedPayload]);
   const maxBytes = MAX_BYTES[effectiveLevel];
-  const hasTyped = debouncedValue.trim().length > 0;
-  const tooLong = hasTyped && bytes > maxBytes;
-  const canRender = hasTyped && !tooLong;
+  const tooLong = hasTyped && !validationError && bytes > maxBytes;
+  const canRender = hasTyped && !validationError && !tooLong;
 
   const fitsAtL = bytes <= MAX_BYTES.L;
   const showLevelFix = tooLong && !logo && level !== "L" && fitsAtL;
+  const errorMessage = validationError
+    ? validationError
+    : tooLong
+      ? `Innholdet er for langt for valgt feilkorrigering (${bytes} av maks ${maxBytes} tegn)`
+      : null;
 
   const getPreviewSvg = (): SVGSVGElement | null =>
     previewRef.current?.querySelector("svg") ?? null;
@@ -66,10 +108,11 @@ export const Generator = () => {
     const svg = getPreviewSvg();
     if (!svg || !canRender) return;
     registerDownload(Boolean(logo));
+    const name = filenameBase(qrType, fields);
     if (kind === "svg") {
-      downloadQrSvg(svg, size, debouncedValue);
+      downloadQrSvg(svg, size, name);
     } else {
-      await downloadQrPng(svg, size, pngScale, debouncedValue);
+      await downloadQrPng(svg, size, pngScale, name);
     }
   };
 
@@ -99,51 +142,236 @@ export const Generator = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const textField = (
+    id: string,
+    label: string,
+    key: keyof QrFields,
+    opts?: {
+      placeholder?: string;
+      help?: string;
+      multiline?: boolean;
+      invalid?: boolean;
+      inputMode?: "tel" | "email" | "url";
+    }
+  ) => (
+    <div className="generator__field">
+      <label htmlFor={id} className="generator__label">
+        {label}
+      </label>
+      {opts?.multiline ? (
+        <textarea
+          id={id}
+          name={id}
+          className="generator__input generator__textarea"
+          placeholder={opts?.placeholder}
+          rows={3}
+          value={fields[key] as string}
+          onChange={(e) => setField(key, e.target.value as QrFields[typeof key])}
+          aria-invalid={opts?.invalid || undefined}
+          aria-describedby={opts?.invalid ? "qr-error" : undefined}
+        />
+      ) : (
+        <input
+          type="text"
+          id={id}
+          name={id}
+          className="generator__input"
+          placeholder={opts?.placeholder}
+          inputMode={opts?.inputMode}
+          autoComplete="off"
+          spellCheck={false}
+          value={fields[key] as string}
+          onChange={(e) => setField(key, e.target.value as QrFields[typeof key])}
+          aria-invalid={opts?.invalid || undefined}
+          aria-describedby={opts?.invalid ? "qr-error" : undefined}
+        />
+      )}
+      {opts?.help && !opts?.invalid && (
+        <p className="generator__help">{opts.help}</p>
+      )}
+    </div>
+  );
+
+  const invalid = Boolean(validationError);
+
+  const typeFields: Record<QrType, React.ReactNode> = {
+    url: textField("qr-url", "Nettadresse", "url", {
+      placeholder: "din-nettside.no",
+      help: "https:// legges til automatisk om det mangler.",
+      invalid,
+      inputMode: "url",
+    }),
+    text: textField("qr-text", "Tekst", "text", {
+      placeholder: "Teksten som skal ligge i koden",
+      help: "Innholdet brukes akkurat slik du skriver det.",
+      multiline: true,
+      invalid,
+    }),
+    wifi: (
+      <>
+        {textField("qr-wifi-ssid", "Nettverksnavn (SSID)", "wifiSsid", {
+          placeholder: "MittNettverk",
+          invalid,
+        })}
+        <div className="generator__grid">
+          <div className="generator__field">
+            <label htmlFor="qr-wifi-enc" className="generator__label">
+              Kryptering
+            </label>
+            <select
+              id="qr-wifi-enc"
+              className="generator__select"
+              value={fields.wifiEncryption}
+              onChange={(e) =>
+                setField("wifiEncryption", e.target.value as WifiEncryption)
+              }
+            >
+              {WIFI_ENCRYPTIONS.map((enc) => (
+                <option key={enc.id} value={enc.id}>
+                  {enc.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {fields.wifiEncryption !== "nopass" && (
+            <div className="generator__field">
+              <label htmlFor="qr-wifi-pass" className="generator__label">
+                Passord
+              </label>
+              <input
+                type="text"
+                id="qr-wifi-pass"
+                name="qr-wifi-pass"
+                className="generator__input"
+                autoComplete="off"
+                spellCheck={false}
+                value={fields.wifiPassword}
+                onChange={(e) => setField("wifiPassword", e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+        <div className="generator__check-row">
+          <input
+            type="checkbox"
+            id="qr-wifi-hidden"
+            checked={fields.wifiHidden}
+            onChange={(e) => setField("wifiHidden", e.target.checked)}
+          />
+          <label htmlFor="qr-wifi-hidden">Skjult nettverk</label>
+        </div>
+      </>
+    ),
+    vcard: (
+      <>
+        {textField("qr-vcard-name", "Navn", "vcardName", {
+          placeholder: "Ola Nordmann",
+          invalid,
+        })}
+        <div className="generator__grid">
+          {textField("qr-vcard-phone", "Telefon (valgfritt)", "vcardPhone", {
+            inputMode: "tel",
+          })}
+          {textField("qr-vcard-email", "E-post (valgfritt)", "vcardEmail", {
+            inputMode: "email",
+          })}
+          {textField("qr-vcard-org", "Firma (valgfritt)", "vcardOrg")}
+          {textField("qr-vcard-title", "Tittel (valgfritt)", "vcardTitle")}
+        </div>
+        {textField("qr-vcard-url", "Nettside (valgfritt)", "vcardUrl", {
+          inputMode: "url",
+        })}
+      </>
+    ),
+    email: (
+      <>
+        {textField("qr-email-to", "Mottaker", "emailTo", {
+          placeholder: "navn@firma.no",
+          invalid,
+          inputMode: "email",
+        })}
+        {textField("qr-email-subject", "Emne (valgfritt)", "emailSubject")}
+        {textField("qr-email-body", "Melding (valgfritt)", "emailBody", {
+          multiline: true,
+        })}
+      </>
+    ),
+    sms: (
+      <>
+        {textField("qr-sms-number", "Telefonnummer", "smsNumber", {
+          placeholder: "+47 912 34 567",
+          invalid,
+          inputMode: "tel",
+        })}
+        {textField("qr-sms-message", "Melding (valgfritt)", "smsMessage", {
+          multiline: true,
+        })}
+      </>
+    ),
+    tel: textField("qr-tel-number", "Telefonnummer", "telNumber", {
+      placeholder: "+47 912 34 567",
+      help: "Skanning åpner nummeret klart til oppringing.",
+      invalid,
+      inputMode: "tel",
+    }),
+  };
+
   return (
     <section className="generator" aria-label="QR-kodegenerator">
       <div className="generator__form">
+        <span className="generator__group-label" aria-hidden="true">
+          Innhold
+        </span>
+
         <div className="generator__field">
-          <label htmlFor="qr-content" className="generator__label">
-            Innhold
-          </label>
-          <input
-            type="text"
-            id="qr-content"
-            name="qr-content"
-            className="generator__input"
-            placeholder="https://din-nettside.no eller tekst"
-            value={rawValue}
-            onChange={(e) => setRawValue(e.target.value)}
-            aria-invalid={tooLong || undefined}
-            aria-describedby={tooLong ? "qr-error" : "qr-help"}
-          />
-          {tooLong ? (
-            <div
-              id="qr-error"
-              className="generator__error"
-              role="alert"
-              key={`${effectiveLevel}|${bytes}`}
-            >
-              <p>
-                Innholdet er for langt for valgt feilkorrigering ({bytes} av
-                maks {maxBytes} tegn)
-              </p>
-              {showLevelFix && (
-                <button
-                  type="button"
-                  className="generator__fix"
-                  onClick={() => setLevel("L")}
-                >
-                  Bytt til lav (L)
-                </button>
-              )}
-            </div>
-          ) : (
-            <p id="qr-help" className="generator__help">
-              Lenke, tekst, telefonnummer - alt som kan skannes.
-            </p>
-          )}
+          <span className="generator__label" id="qr-type-label">
+            Hva skal QR-koden inneholde?
+          </span>
+          <div
+            className="generator__chips"
+            role="group"
+            aria-labelledby="qr-type-label"
+          >
+            {QR_TYPES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={qrType === t.id}
+                className={qrType === t.id ? "is-active" : undefined}
+                onClick={() => setQrType(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {typeFields[qrType]}
+
+        {errorMessage && (
+          <div
+            id="qr-error"
+            className="generator__error"
+            role="alert"
+            key={`${qrType}|${effectiveLevel}|${errorMessage}`}
+          >
+            <p>{errorMessage}</p>
+            {showLevelFix && (
+              <button
+                type="button"
+                className="generator__fix"
+                onClick={() => setLevel("L")}
+              >
+                Bytt til lav (L)
+              </button>
+            )}
+          </div>
+        )}
+
+        <hr className="generator__divider" />
+        <span className="generator__group-label" aria-hidden="true">
+          Eksport
+        </span>
 
         <div className="generator__grid">
           <div className="generator__field">
@@ -287,33 +515,38 @@ export const Generator = () => {
       </div>
 
       <div className="generator__preview">
-        {canRender ? (
-          <div
-            ref={previewRef}
-            className="generator__preview-card"
-            role="img"
-            aria-label={`QR-kode for ${debouncedValue}`}
-          >
-            <QRCodeSVG
-              key={`${debouncedValue}|${effectiveLevel}|${quietZone}|${logo ?? ""}`}
-              value={debouncedValue}
-              size={size}
-              level={effectiveLevel}
-              bgColor="#FFFFFF"
-              fgColor="#000000"
-              includeMargin={quietZone}
-              imageSettings={
-                logo
-                  ? {
-                      src: logo,
-                      height: Math.round(size * 0.2),
-                      width: Math.round(size * 0.2),
-                      excavate: true,
-                    }
-                  : undefined
-              }
-            />
-          </div>
+        {canRender && debouncedPayload ? (
+          <>
+            <div
+              ref={previewRef}
+              className="generator__preview-card"
+              role="img"
+              aria-label={PREVIEW_LABELS[qrType]}
+            >
+              <QRCodeSVG
+                key={`${debouncedPayload}|${effectiveLevel}|${quietZone}|${logo ?? ""}`}
+                value={debouncedPayload}
+                size={size}
+                level={effectiveLevel}
+                bgColor="#FFFFFF"
+                fgColor="#000000"
+                includeMargin={quietZone}
+                imageSettings={
+                  logo
+                    ? {
+                        src: logo,
+                        height: Math.round(size * 0.2),
+                        width: Math.round(size * 0.2),
+                        excavate: true,
+                      }
+                    : undefined
+                }
+              />
+            </div>
+            <code className="generator__payload" aria-hidden="true">
+              {debouncedPayload}
+            </code>
+          </>
         ) : (
           <div className="generator__placeholder" aria-hidden="true">
             <span>

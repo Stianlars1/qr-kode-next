@@ -1,3 +1,4 @@
+import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
 import { Footer } from "./components/footer/footer";
@@ -49,7 +50,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="nb">
-      <body className={GeistSans.className}>
+      <body className={`${GeistSans.className} ${GeistMono.variable}`}>
         <Navbar />
         {children}
         <Footer />
