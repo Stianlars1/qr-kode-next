@@ -1,0 +1,108 @@
+.modal {
+  margin: auto;
+  max-width: 480px;
+  padding: 2rem;
+  position: fixed;
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  box-shadow: 0 16px 40px -12px hsl(0 0% 0% / 0.25);
+  overflow-y: auto;
+
+  /* Enter/exit: 250ms in, 150ms out, scale from center. Progressive
+     enhancement - browsers without allow-discrete keep the instant pop. */
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 150ms var(--ease-out-quart),
+    transform 150ms var(--ease-out-quart), overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+
+.modal[open] {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 250ms var(--ease-out-quart),
+    transform 250ms var(--ease-out-quart), overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+
+.modal::backdrop {
+  background: hsl(0 0% 0% / 0);
+  transition: background-color 150ms ease-out, overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+
+.modal[open]::backdrop {
+  background: hsl(0 0% 0% / 0.5);
+  transition-duration: 250ms;
+}
+
+@starting-style {
+  .modal[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .modal[open]::backdrop {
+    background: hsl(0 0% 0% / 0);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .modal {
+    box-shadow: none;
+  }
+}
+
+.about {
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
+    padding-right: 2rem;
+  }
+
+  p {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: hsl(var(--muted-foreground));
+
+    + p {
+      margin-top: 0.75rem;
+    }
+  }
+
+  a {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px hsl(var(--ring) / 0.35);
+    }
+  }
+
+  &__close {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    padding: 0.25rem;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: hsl(var(--foreground));
+    font-size: 1.25rem;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px hsl(var(--ring) / 0.35);
+    }
+  }
+}

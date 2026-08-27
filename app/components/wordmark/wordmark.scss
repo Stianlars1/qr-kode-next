@@ -1,0 +1,46 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-size: 1.375rem;
+
+  &__modules {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 0.23em);
+    grid-auto-rows: 0.23em;
+    gap: 0.09em;
+    margin: 0 0.27em;
+
+    span {
+      background: currentColor;
+    }
+  }
+
+  &__bars {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 0.55em;
+    margin: 0 0.14em;
+
+    span {
+      background: currentColor;
+
+      &:nth-child(1) {
+        width: 2.5px;
+      }
+      &:nth-child(2) {
+        width: 1.5px;
+      }
+      &:nth-child(3) {
+        width: 3.5px;
+      }
+    }
+  }
+
+  &--strekkode {
+    font-size: 0.875rem;
+  }
+}

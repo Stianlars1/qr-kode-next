@@ -1,0 +1,99 @@
+/* Button tokens alias the global theme so buttons follow light/dark for free. */
+:root {
+  --button-radius: var(--radius);
+  --button-border: var(--border);
+
+  --button-background: var(--background);
+  --button-foreground: var(--foreground);
+
+  --button-primary: var(--primary);
+  --button-primary-foreground: var(--primary-foreground);
+
+  --button-destructive: var(--destructive);
+  --button-destructive-foreground: var(--destructive-foreground);
+
+  --button-accent: var(--accent);
+  --button-accent-foreground: var(--accent-foreground);
+}
+
+.button {
+  margin: 0;
+  padding: 0.5625rem 1.125rem;
+  cursor: pointer;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  background-image: none;
+  -webkit-appearance: button;
+
+  border: 0;
+
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: inherit;
+
+  border-radius: calc(var(--button-radius) - 2px);
+  color: hsl(var(--button-foreground));
+
+  transition: background-color 150ms ease, color 150ms ease,
+    border-color 150ms ease, scale 160ms ease-out;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.35);
+  }
+
+  &:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  &:active {
+    scale: 0.97;
+  }
+}
+
+// Variants
+
+.button--primary {
+  background-color: hsl(var(--button-primary));
+  color: hsl(var(--button-primary-foreground));
+  &:hover {
+    background-color: hsl(var(--button-primary) / 0.85);
+  }
+}
+
+.button--secondary {
+  background-color: transparent;
+  color: hsl(var(--button-foreground));
+  border: 1px solid hsl(var(--button-border));
+
+  &:hover {
+    background-color: hsl(var(--button-accent));
+  }
+}
+
+.button--ghost {
+  background-color: transparent;
+  color: hsl(var(--button-accent-foreground));
+
+  &:hover {
+    background-color: hsl(var(--button-accent) / 0.9);
+  }
+}
+
+.button--destructive {
+  background-color: hsl(var(--button-destructive));
+  color: hsl(var(--button-destructive-foreground));
+
+  &:hover {
+    background-color: hsl(var(--button-destructive) / 0.9);
+  }
+}
