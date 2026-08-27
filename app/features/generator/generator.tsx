@@ -1,9 +1,15 @@
 "use client";
-import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useMemo, useState } from "react";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiCheck, FiCopy, FiX } from "react-icons/fi";
 import { registerDownload } from "../insights/insightsApi";
+import {
+  CONTRAST_MIN,
+  CornerStyle,
+  ModuleShape,
+  contrastToWhite,
+  parseHexColor,
+} from "./qrRender";
+import { QrSvg } from "./qrSvg";
 import {
   EMPTY_FIELDS,
   QR_TYPES,
@@ -39,6 +45,70 @@ const LEVELS: { id: ErrorLevel; label: string }[] = [
 
 const PNG_SCALES = [1, 3, 6] as const;
 
+const MODULE_SHAPES: { id: ModuleShape; label: string; glyph: React.ReactNode }[] = [
+  {
+    id: "square",
+    label: "Firkantet",
+    glyph: (
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 7 7" fill="currentColor">
+        <rect x="0" y="0" width="3" height="3" />
+        <rect x="4" y="0" width="3" height="3" />
+        <rect x="0" y="4" width="3" height="3" />
+        <rect x="4" y="4" width="3" height="3" />
+      </svg>
+    ),
+  },
+  {
+    id: "rounded",
+    label: "Avrundet",
+    glyph: (
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 7 7" fill="currentColor">
+        <rect x="0" y="0" width="3" height="3" rx="1" />
+        <rect x="4" y="0" width="3" height="3" rx="1" />
+        <rect x="0" y="4" width="3" height="3" rx="1" />
+        <rect x="4" y="4" width="3" height="3" rx="1" />
+      </svg>
+    ),
+  },
+  {
+    id: "dots",
+    label: "Prikker",
+    glyph: (
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 7 7" fill="currentColor">
+        <circle cx="1.5" cy="1.5" r="1.5" />
+        <circle cx="5.5" cy="1.5" r="1.5" />
+        <circle cx="1.5" cy="5.5" r="1.5" />
+        <circle cx="5.5" cy="5.5" r="1.5" />
+      </svg>
+    ),
+  },
+];
+
+const CORNER_STYLES: { id: CornerStyle; label: string; glyph: React.ReactNode }[] = [
+  {
+    id: "square",
+    label: "Firkantet",
+    glyph: (
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 7 7">
+        <rect x="0.5" y="0.5" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1" />
+        <rect x="2" y="2" width="3" height="3" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    id: "rounded",
+    label: "Avrundet",
+    glyph: (
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 7 7">
+        <rect x="0.5" y="0.5" width="6" height="6" rx="2" fill="none" stroke="currentColor" strokeWidth="1" />
+        <rect x="2" y="2" width="3" height="3" rx="1" fill="currentColor" />
+      </svg>
+    ),
+  },
+];
+
+const DEFAULT_FG = "#000000";
+
 const WIFI_ENCRYPTIONS: { id: WifiEncryption; label: string }[] = [
   { id: "WPA", label: "WPA/WPA2" },
   { id: "WEP", label: "WEP" },
@@ -68,6 +138,10 @@ export const Generator = () => {
   const [logo, setLogo] = useState<string | null>(null);
   const [logoName, setLogoName] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [moduleShape, setModuleShape] = useState<ModuleShape>("square");
+  const [cornerStyle, setCornerStyle] = useState<CornerStyle>("square");
+  const [fgColor, setFgColor] = useState(DEFAULT_FG);
+  const [fgHexInput, setFgHexInput] = useState(DEFAULT_FG);
 
   const previewRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -93,6 +167,16 @@ export const Generator = () => {
   const tooLong = hasTyped && !validationError && bytes > maxBytes;
   const canRender = hasTyped && !validationError && !tooLong;
 
+  const contrast = contrastToWhite(fgColor) ?? 0;
+  const contrastOk = contrast >= CONTRAST_MIN;
+  const contrastLabel = `${contrast.toFixed(1).replace(".", ",")}:1`;
+  const canExport = canRender && contrastOk;
+
+  const applyColor = (value: string) => {
+    setFgHexInput(value);
+    if (parseHexColor(value)) setFgColor(value);
+  };
+
   const fitsAtL = bytes <= MAX_BYTES.L;
   const showLevelFix = tooLong && !logo && level !== "L" && fitsAtL;
   const errorMessage = validationError
@@ -106,7 +190,7 @@ export const Generator = () => {
 
   const handleDownload = async (kind: "png" | "svg") => {
     const svg = getPreviewSvg();
-    if (!svg || !canRender) return;
+    if (!svg || !canExport) return;
     registerDownload(Boolean(logo));
     const name = filenameBase(qrType, fields);
     if (kind === "svg") {
@@ -118,7 +202,7 @@ export const Generator = () => {
 
   const handleCopy = async () => {
     const svg = getPreviewSvg();
-    if (!svg || !canRender) return;
+    if (!svg || !canExport) return;
     registerDownload(Boolean(logo));
     const ok = await copyQrPngToClipboard(svg, size, pngScale);
     if (ok) {
@@ -370,6 +454,118 @@ export const Generator = () => {
 
         <hr className="generator__divider" />
         <span className="generator__group-label" aria-hidden="true">
+          Design
+        </span>
+
+        <div className="generator__field">
+          <span className="generator__label" id="qr-shape-label">
+            Modulform
+          </span>
+          <div
+            className="generator__segmented"
+            role="group"
+            aria-labelledby="qr-shape-label"
+          >
+            {MODULE_SHAPES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={moduleShape === s.id}
+                className={moduleShape === s.id ? "is-active" : undefined}
+                onClick={() => setModuleShape(s.id)}
+              >
+                {s.glyph}
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="generator__field">
+          <span className="generator__label" id="qr-corner-label">
+            Hjørnestil
+          </span>
+          <div
+            className="generator__segmented"
+            role="group"
+            aria-labelledby="qr-corner-label"
+          >
+            {CORNER_STYLES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={cornerStyle === c.id}
+                className={cornerStyle === c.id ? "is-active" : undefined}
+                onClick={() => setCornerStyle(c.id)}
+              >
+                {c.glyph}
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="generator__field">
+          <label htmlFor="qr-color" className="generator__label">
+            Forgrunnsfarge
+          </label>
+          <div className="generator__color-row">
+            <input
+              type="color"
+              id="qr-color"
+              className="generator__color"
+              value={parseHexColor(fgColor) ? fgColor : DEFAULT_FG}
+              onChange={(e) => applyColor(e.target.value)}
+            />
+            <input
+              type="text"
+              className="generator__input generator__hex"
+              value={fgHexInput}
+              onChange={(e) => applyColor(e.target.value)}
+              onBlur={() => setFgHexInput(fgColor)}
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Forgrunnsfarge som hex-verdi"
+              aria-invalid={!contrastOk || undefined}
+              aria-describedby={contrastOk ? "qr-contrast" : "qr-contrast-error"}
+            />
+            {contrastOk && (
+              <span id="qr-contrast" className="generator__help">
+                Kontrast {contrastLabel} - godkjent
+              </span>
+            )}
+          </div>
+          {contrastOk ? (
+            <p className="generator__help">
+              Bakgrunnen er alltid hvit, slik at koden kan skannes.
+            </p>
+          ) : (
+            <div
+              id="qr-contrast-error"
+              className="generator__error"
+              role="alert"
+            >
+              <p>
+                For lav kontrast mot hvit ({contrastLabel}). Nedlasting er
+                blokkert til kontrasten er minst {CONTRAST_MIN}:1 - velg en
+                mørkere farge.
+              </p>
+              <button
+                type="button"
+                className="generator__fix"
+                onClick={() => {
+                  setFgColor(DEFAULT_FG);
+                  setFgHexInput(DEFAULT_FG);
+                }}
+              >
+                Bruk svart
+              </button>
+            </div>
+          )}
+        </div>
+
+        <hr className="generator__divider" />
+        <span className="generator__group-label" aria-hidden="true">
           Eksport
         </span>
 
@@ -487,7 +683,7 @@ export const Generator = () => {
           <button
             type="button"
             className="button button--primary"
-            disabled={!canRender}
+            disabled={!canExport}
             onClick={() => handleDownload("png")}
           >
             Last ned PNG
@@ -495,7 +691,7 @@ export const Generator = () => {
           <button
             type="button"
             className="button button--secondary"
-            disabled={!canRender}
+            disabled={!canExport}
             onClick={() => handleDownload("svg")}
           >
             Last ned SVG
@@ -503,7 +699,7 @@ export const Generator = () => {
           <button
             type="button"
             className="button button--secondary generator__copy"
-            disabled={!canRender}
+            disabled={!canExport}
             onClick={handleCopy}
             aria-label={
               copied ? "Kopiert til utklippstavlen" : "Kopier til utklippstavlen"
@@ -523,24 +719,16 @@ export const Generator = () => {
               role="img"
               aria-label={PREVIEW_LABELS[qrType]}
             >
-              <QRCodeSVG
-                key={`${debouncedPayload}|${effectiveLevel}|${quietZone}|${logo ?? ""}`}
+              <QrSvg
+                key={`${debouncedPayload}|${effectiveLevel}|${quietZone}|${logo ?? ""}|${moduleShape}|${cornerStyle}|${fgColor}`}
                 value={debouncedPayload}
-                size={size}
                 level={effectiveLevel}
-                bgColor="#FFFFFF"
-                fgColor="#000000"
-                includeMargin={quietZone}
-                imageSettings={
-                  logo
-                    ? {
-                        src: logo,
-                        height: Math.round(size * 0.2),
-                        width: Math.round(size * 0.2),
-                        excavate: true,
-                      }
-                    : undefined
-                }
+                size={size}
+                quietZone={quietZone}
+                fgColor={fgColor}
+                moduleShape={moduleShape}
+                cornerStyle={cornerStyle}
+                logo={logo}
               />
             </div>
             <code className="generator__payload" aria-hidden="true">

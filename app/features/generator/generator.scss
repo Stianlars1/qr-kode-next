@@ -141,6 +141,9 @@
     align-self: flex-start;
 
     button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4375rem;
       padding: 0.5rem 1.125rem;
       font-family: inherit;
       font-size: 0.875rem;
@@ -168,6 +171,54 @@
         outline: none;
         box-shadow: inset 0 0 0 3px hsl(var(--ring) / 0.35);
       }
+    }
+  }
+
+  &__color-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+  }
+
+  &__color {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-color-swatch-wrapper {
+      padding: 3px;
+    }
+
+    &::-webkit-color-swatch {
+      border: 0;
+      border-radius: calc(var(--radius) - 4px);
+    }
+
+    &::-moz-color-swatch {
+      border: 0;
+      border-radius: calc(var(--radius) - 4px);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: hsl(var(--ring));
+      box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15);
+    }
+  }
+
+  &__hex {
+    width: 7.5rem;
+    font-family: var(--font-geist-mono, ui-monospace, monospace);
+    font-size: 0.875rem;
+
+    &[aria-invalid="true"] {
+      border-color: hsl(var(--destructive));
+      box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.15);
     }
   }
 
